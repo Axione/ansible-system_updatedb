@@ -13,9 +13,9 @@
 
 ## Description
 
-Installs and configures the locate database tool (mlocate on all supported targets by default, locate on Debian 13, plocate on Ubuntu 24/26) and its /etc/updatedb.conf, including a prunepaths/prunefs/prunenames policy and an automatic updatedb run on config change. With default variables, this role installs mlocate (or the OS-specific package) and applies a standard prune policy.
+Installs and configures the locate database tool (mlocate on all supported targets by default, plocate on Debian 13 and Ubuntu 24/26) and its /etc/updatedb.conf, including a prunepaths/prunefs/prunenames policy and an automatic updatedb run on config change. With default variables, this role installs mlocate (or the OS-specific package) and applies a standard prune policy.
 
-Supports Ubuntu (focal, jammy, noble, resolute), Debian (buster, bullseye, bookworm, trixie) and RedHat/Rocky/OracleLinux (8, 9, 10). The package name backing the locate command differs per target and is resolved via the standard first_found OS-variable mechanism (vars/<distribution>-<version>.yml, falling back to vars/<os_family>.yml then vars/main.yml): mlocate by default (including the whole RedHat family), locate on Debian 13 (trixie), plocate on Ubuntu 24 and 26. Install logic is split by package manager in install.yml: setup-debian.yml (apt) and setup-redhat.yml (dnf). /etc/updatedb.conf is templated identically on both families from these variables and triggers an immediate updatedb run via handler whenever its content changes.
+Supports Ubuntu (focal, jammy, noble, resolute), Debian (buster, bullseye, bookworm, trixie) and RedHat/Rocky/OracleLinux (8, 9, 10). The package name backing the locate command differs per target and is resolved via the standard first_found OS-variable mechanism (vars/<distribution>-<version>.yml, falling back to vars/<os_family>.yml then vars/main.yml): mlocate by default (including the whole RedHat family), plocate on Debian 13 (trixie), Ubuntu 24 and 26. Install logic is split by package manager in install.yml: setup-debian.yml (apt) and setup-redhat.yml (dnf). /etc/updatedb.conf is templated identically on both families from these variables and triggers an immediate updatedb run via handler whenever its content changes.
 
 ## Requirements
 
@@ -51,7 +51,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | `apt_install_state` | `present` | State passed to the apt module on Debian/Ubuntu targets (setup-debian.yml). Set to `latest` to allow upgrades on run. |
 | `dnf_install_state` | `present` | State passed to the dnf module on RedHat-family targets (setup-redhat.yml). Set to `latest` to allow upgrades on run. |
 
-updatedb_dependencies (vars/main.yml, vars/redhat.yml and vars/<os>-<version>.yml, internal): name of the package providing the locate/updatedb binary, resolved per distribution — mlocate (default, including the whole RedHat family), locate (debian-13), plocate (ubuntu-24, ubuntu-26). Not meant to be overridden directly by playbooks; override the underlying vars file or the distribution detection instead if a different package is required.
+updatedb_dependencies (vars/main.yml, vars/redhat.yml and vars/<os>-<version>.yml, internal): name of the package providing the locate/updatedb binary, resolved per distribution — mlocate (default, including the whole RedHat family), plocate (debian-13, ubuntu-24, ubuntu-26). Not meant to be overridden directly by playbooks; override the underlying vars file or the distribution detection instead if a different package is required.
 
 ### Notes
 

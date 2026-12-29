@@ -12,4 +12,22 @@
 
     - name: Check locate is installed
       ansible.builtin.command: 'locate --version'
+      register: __updatedb_version
       changed_when: false
+      failed_when: >-
+        __updatedb_version.rc != 0
+        or __updatedb_version.stdout is not search('mlocate' if ansible_facts.os_family == 'RedHat'
+        and ansible_facts.distribution_major_version | int < 10 else 'plocate')
+
+    - name: Check a file is found
+      ansible.builtin.command: 'locate /etc/updatedb.conf'
+      changed_when: false
+
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Check a single tool scans the disks
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.packages.keys() | intersect(['locate', 'mlocate', 'plocate']) | length == 1

@@ -1,0 +1,7 @@
+---
+updatedb_dependencies:
+  - plocate
+# Older tools with the same command: each one also scans the disks every day
+updatedb_packages_remove:
+  - locate
+  - mlocate

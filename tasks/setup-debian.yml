@@ -12,6 +12,18 @@
   until: __pkg_result is success
   tags: [updatedb_package]
 
+- name: "DEBIAN | Remove the other locate packages"
+  become: true
+  ansible.builtin.apt:
+    name: "{{ updatedb_packages_remove }}"
+    state: absent
+    purge: true
+  register: __pkg_result
+  retries: 3
+  delay: 5
+  until: __pkg_result is success
+  tags: [updatedb_package]
+
 - name: "DEBIAN | Configure /etc/updatedb.conf"
   become: true
   ansible.builtin.template:

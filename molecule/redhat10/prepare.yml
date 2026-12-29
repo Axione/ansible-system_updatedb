@@ -1,0 +1,25 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: true
+  gather_subset: ['!all']
+
+  pre_tasks:
+    - name: Update apt cache.
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 600
+      register: apt_update
+      until: apt_update is succeeded
+      retries: 3
+      delay: 10
+      when: ansible_facts.os_family == 'Debian'
+
+    # Hosts configured by the previous versions of the role
+    - name: Install the older locate packages
+      ansible.builtin.apt:
+        # mlocate is gone since Debian 13 and Ubuntu 24.04
+        name: "{{ ['locate'] + (['mlocate'] if ansible_facts.distribution_release in ['bullseye', 'bookworm', 'jammy'] else []) }}"
+        state: present
+        update_cache: true
+      when: ansible_facts.os_family == 'Debian'

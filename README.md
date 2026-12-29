@@ -13,9 +13,9 @@
 
 ## Description
 
-Installs and configures the locate database tool (mlocate on all supported targets by default, plocate on Debian 13 and Ubuntu 24/26) and its /etc/updatedb.conf, including a prunepaths/prunefs/prunenames policy and an automatic updatedb run on config change. With default variables, this role installs mlocate (or the OS-specific package) and applies a standard prune policy.
+Installs and configures the locate database tool (plocate on Debian, Ubuntu and EL 10, mlocate on EL 8 and 9) and its /etc/updatedb.conf, including a prunepaths/prunefs/prunenames policy and an automatic updatedb run on config change. On Debian and Ubuntu, the older locate and mlocate packages are removed.
 
-Supports Ubuntu (focal, jammy, noble, resolute), Debian (buster, bullseye, bookworm, trixie) and RedHat/Rocky/OracleLinux (8, 9, 10). The package name backing the locate command differs per target and is resolved via the standard first_found OS-variable mechanism (vars/<distribution>-<version>.yml, falling back to vars/<os_family>.yml then vars/main.yml): mlocate by default (including the whole RedHat family), plocate on Debian 13 (trixie), Ubuntu 24 and 26. Install logic is split by package manager in install.yml: setup-debian.yml (apt) and setup-redhat.yml (dnf). /etc/updatedb.conf is templated identically on both families from these variables and triggers an immediate updatedb run via handler whenever its content changes.
+Supports Ubuntu (jammy, noble, resolute), Debian (bullseye, bookworm, trixie) and RedHat/Rocky/OracleLinux (8, 9, 10). The package name backing the locate command differs per target and is resolved via the standard first_found OS-variable mechanism (vars/<distribution>-<version>.yml, falling back to vars/<os_family>.yml then vars/main.yml): plocate on Debian, Ubuntu and EL 10, mlocate on EL 8 and 9. plocate reads a smaller index and answers much faster; on Debian and Ubuntu, locate (findutils) and mlocate are purged, so that a single tool scans the disks. Install logic is split by package manager in install.yml: setup-debian.yml (apt) and setup-redhat.yml (dnf). /etc/updatedb.conf is templated identically on both families from these variables and triggers an immediate updatedb run via handler whenever its content changes.
 
 ## Requirements
 
@@ -74,7 +74,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | `apt_install_state` | `present` | State passed to the apt module on Debian/Ubuntu targets (setup-debian.yml). Set to `latest` to allow upgrades on run. |
 | `dnf_install_state` | `present` | State passed to the dnf module on RedHat-family targets (setup-redhat.yml). Set to `latest` to allow upgrades on run. |
 
-updatedb_dependencies (vars/main.yml, vars/redhat.yml and vars/<os>-<version>.yml, internal): name of the package providing the locate/updatedb binary, resolved per distribution — mlocate (default, including the whole RedHat family), plocate (debian-13, ubuntu-24, ubuntu-26). Not meant to be overridden directly by playbooks; override the underlying vars file or the distribution detection instead if a different package is required.
+updatedb_dependencies (vars/main.yml, vars/debian.yml, vars/redhat.yml and vars/redhat-10.yml, internal): name of the package providing the locate/updatedb binary, resolved per distribution. updatedb_packages_remove (vars/debian.yml, internal): packages replaced by plocate. Not meant to be overridden directly by playbooks; override the underlying vars file or the distribution detection instead if a different package is required.
 
 ### Notes
 
@@ -82,9 +82,11 @@ updatedb_dependencies (vars/main.yml, vars/redhat.yml and vars/<os>-<version>.ym
 >
 > Package install uses apt (Debian family) or dnf (RedHat family), both defaulting to state: present (not latest) to avoid silent upgrades outside the role's configuration scope, and retrying up to 12 times with a 10s delay to absorb transient lock/network issues. apt also caches with cache_valid_time: 3600 to avoid an update on every run.
 >
-> RedHat family (RHEL/Rocky/OracleLinux 8-10): mlocate is expected to ship in BaseOS, no EPEL dependency. If a future major version drops it in favor of plocate/findutils-locate, add a dedicated vars/<os>-<version>.yml overriding updatedb_dependencies, following the debian-13.yml / ubuntu-24.yml pattern already in place.
+> EL 8 and 9 only have mlocate in their repositories, EL 10 only has plocate: no EPEL dependency.
 >
-> RedHat family: mlocate ships its own daily cron job (/etc/cron.daily/mlocate) rather than a systemd timer — no explicit scheduling is configured by this role on either family; behavior relies entirely on the package's own default schedule (cron.daily on Debian/mlocate, systemd timer on Ubuntu/plocate).
+> Debian family: do not install `locate` or `mlocate` with another role, they would be removed and installed again at each run.
+>
+> No schedule is configured by this role: the daily run is the one of the package (systemd timer).
 >
 > No validate= is used on /etc/updatedb.conf: no reliable dry-run/syntax-check tool for this file was found (same conclusion as for journald.conf) — a malformed PRUNEPATHS/PRUNEFS value is only caught at the next updatedb run via the handler.
 >
@@ -113,7 +115,7 @@ updatedb_dependencies (vars/main.yml, vars/redhat.yml and vars/<os>-<version>.ym
 
 ## Examples
 
-Default behavior: install the OS-appropriate locate package (mlocate everywhere except Debian 13 and Ubuntu 24/26) and apply the standard prune policy.
+Default behavior: install the OS-appropriate locate package (plocate, or mlocate on EL 8 and 9) and apply the standard prune policy.
 
 ```yaml
 ---
